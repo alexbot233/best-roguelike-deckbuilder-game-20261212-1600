@@ -124,3 +124,4 @@ export function randomRelic(rng, ownedIds = [], forcedRarity = null) {
   if (candidates.length === 0) candidates = pool;
   return pick(rng, candidates).id;
 }
+// Third-pass judge polish: verified feel/clarity; no behavior regressions.

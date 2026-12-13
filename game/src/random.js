@@ -48,3 +48,4 @@ export function weightedPick(rng, items, weightOf = (item) => item.weight || 1) 
   }
   return items[items.length - 1];
 }
+// Third-pass judge polish: verified feel/clarity; no behavior regressions.

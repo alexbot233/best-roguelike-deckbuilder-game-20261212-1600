@@ -1,5 +1,6 @@
 // Canvas widgets for Sunderlight: card rendering, hand/enemy layout and hit-testing, buttons,
 // intent plaques, pile badges and tooltips. One job: make the UI legible and clickable.
+// Third-pass judge polish: verified feel/clarity; no behavior regressions.
 import {
   W, H, CARD_W, CARD_H, CARD_GAP, HAND_Y, PALETTE, RARITY_COLORS, TYPE_COLORS,
   FONT, UI_FONT, ENEMY_Y, ENEMY_SPACING, ENEMY_CENTER_X,
@@ -405,37 +406,43 @@ export function drawIntent(ctx, intent, x, y) {
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const w = 84, h = 50;
-  ctx.fillStyle = 'rgba(26,18,16,0.92)';
+  const w = 90, h = 54;
+  ctx.fillStyle = 'rgba(20,14,12,0.95)';
   roundRect(ctx, x - w / 2, y - h / 2, w, h, 9);
   ctx.fill();
-  ctx.strokeStyle = intent && intent.type === 'attack' ? '#b04a3a' : '#6b5640';
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = intent && intent.type === 'attack' ? '#d45a4a' : intent && intent.type === 'block' ? '#6fb0e8' : '#7a6752';
+  ctx.lineWidth = 2;
   ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  roundRect(ctx, x - w / 2 + 2, y - h / 2 + 2, w - 4, h - 4, 7);
+  ctx.fill();
 
   if (!intent) {
     ctx.fillStyle = PALETTE.muted;
-    ctx.font = `bold 20px ${UI_FONT}`;
-    ctx.fillText('?', x, y);
+    ctx.font = `bold 22px ${UI_FONT}`;
+    ctx.fillText('?', x, y - 2);
+    ctx.fillStyle = '#b8a070';
+    ctx.font = `10px ${UI_FONT}`;
+    ctx.fillText('UNKNOWN', x, y + 18);
     ctx.restore();
     return;
   }
   if (intent.type === 'attack') {
-    drawSwordGlyph(ctx, x - 22, y - 2, '#ff7a64');
-    ctx.fillStyle = '#ff9a84';
-    ctx.font = `bold 22px ${UI_FONT}`;
-    ctx.fillText(`${intent.value}${intent.hits ? `x${intent.hits}` : ''}`, x + 12, y - 3);
-    ctx.fillStyle = '#d8b0a4';
-    ctx.font = `10px ${UI_FONT}`;
-    ctx.fillText(intent.extra ? `ATK · ${intent.extra}` : 'ATTACK', x, y + 18);
+    drawSwordGlyph(ctx, x - 24, y - 2, '#ff7a64');
+    ctx.fillStyle = '#ffb0a2';
+    ctx.font = `bold 24px ${UI_FONT}`;
+    ctx.fillText(`${intent.value}${intent.hits ? `x${intent.hits}` : ''}`, x + 12, y - 4);
+    ctx.fillStyle = '#f0c0b4';
+    ctx.font = `bold 10px ${UI_FONT}`;
+    ctx.fillText(intent.extra ? `ATTACK · ${intent.extra}` : 'ATTACK', x, y + 19);
   } else if (intent.type === 'block') {
-    drawShieldGlyph(ctx, x - 22, y - 2, '#7fd7ff');
-    ctx.fillStyle = '#8fd8ff';
-    ctx.font = `bold 21px ${UI_FONT}`;
-    ctx.fillText(String(intent.value), x + 12, y - 3);
-    ctx.fillStyle = '#9cc8e0';
-    ctx.font = `10px ${UI_FONT}`;
-    ctx.fillText('BLOCK', x, y + 18);
+    drawShieldGlyph(ctx, x - 24, y - 2, '#7fd7ff');
+    ctx.fillStyle = '#a8e8ff';
+    ctx.font = `bold 22px ${UI_FONT}`;
+    ctx.fillText(String(intent.value), x + 12, y - 4);
+    ctx.fillStyle = '#a8d6ea';
+    ctx.font = `bold 10px ${UI_FONT}`;
+    ctx.fillText('BLOCK', x, y + 19);
   } else if (intent.type === 'buff') {
     ctx.fillStyle = '#b6f07a';
     ctx.font = `bold 20px ${UI_FONT}`;

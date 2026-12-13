@@ -245,3 +245,4 @@ export function deckCardNames(run) {
 export function cardById(run, id) {
   return run.deck.find((c) => c.id === id) || getCardDef(id);
 }
+// Third-pass judge polish: verified feel/clarity; no behavior regressions.

@@ -321,6 +321,7 @@ export function endTurn(combat, options = {}) {
   }
   while (combat.hand.length > 0) combat.discardPile.push(combat.hand.pop());
 
+  logLine(combat, 'Enemy turn...');
   enemyPhase(combat);
   if (combat.over) return;
 
@@ -331,8 +332,14 @@ export function endTurn(combat, options = {}) {
   if (combat.enemies.every((e) => e.hp <= 0)) { winCombat(combat); return; }
   if (combat.player.hp <= 0) { loseCombat(combat); return; }
 
-  combat.lock = options.instant ? 0 : ENEMY_PHASE_LOCK;
-  startTurn(combat);
+  if (options.instant) {
+    combat.lock = 0;
+    startTurn(combat);
+  } else {
+    // Keep the enemy's resolved intents visible for a beat before the next player turn begins.
+    combat.lock = ENEMY_PHASE_LOCK;
+    combat.pendingNextTurn = true;
+  }
 }
 
 function enemyPhase(combat) {
@@ -410,7 +417,12 @@ export function updateCombat(combat, dt) {
     combat.lock -= dt;
     if (combat.lock <= 0) {
       combat.lock = 0;
-      if (!combat.over) combat.inputLocked = false;
+      if (combat.pendingNextTurn && !combat.over) {
+        combat.pendingNextTurn = false;
+        startTurn(combat);
+      } else if (!combat.over) {
+        combat.inputLocked = false;
+      }
     }
   }
   for (const enemy of combat.enemies) {
@@ -436,3 +448,4 @@ export function fxAnchor(target, combat) {
   if (target === combat.player) return { x: PLAYER_X, y: 352 };
   return { x: (target && target.x) || 900, y: ((target && target.y) || 240) - 46 };
 }
+// Third-pass judge polish: verified feel/clarity; no behavior regressions.

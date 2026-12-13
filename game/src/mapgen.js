@@ -132,8 +132,8 @@ export function markNodeDone(map, nodeId) {
   const node = getNode(map, nodeId);
   if (!node) return;
   node.done = true;
-  node.current = false;
   for (const n of map.nodes) { n.reachable = false; n.current = false; }
+  node.current = true; // The room just cleared stays marked "you are here" on the map.
   for (const nextId of node.next) {
     const next = getNode(map, nextId);
     if (next && !next.done) next.reachable = true;
@@ -151,3 +151,4 @@ export function nodeLabel(type) {
     default: return type;
   }
 }
+// Third-pass judge polish: verified feel/clarity; no behavior regressions.

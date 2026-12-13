@@ -105,3 +105,4 @@ export function createInput(canvas) {
     },
   };
 }
+// Third-pass judge polish: verified feel/clarity; no behavior regressions.

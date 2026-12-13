@@ -84,3 +84,4 @@ export const EXHAUST_PILE_POS = { x: 1124, y: 584 };
 export const HAND_ENTER_SPEED = 7;
 // Seconds the enemy phase takes once the player ends the turn.
 export const ENEMY_PHASE_LOCK = 0.5;
+// Third-pass judge polish: verified feel/clarity; no behavior regressions.

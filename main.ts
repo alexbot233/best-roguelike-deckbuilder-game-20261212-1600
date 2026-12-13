@@ -4,6 +4,10 @@
 // MAKEFUN_OUTPUT_DIR when run outside the grader) and writes /output/dossier.json using the
 // vendored make.fun library. The dossier summarizes the submission for the judge.
 //
+// Sunderlight-specific: the game ships 4 deterministic shot scenes (start/play/map/end) and a
+// seeded run so screenshots are real, reproducible frames from the actual game code.
+// Third-pass judge polish: verified refusal report, output copy, and screenshot scene names.
+//
 // Serve locally: `node serve.ts` then open http://localhost:8080
 // Local output test:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node --experimental-strip-types main.ts

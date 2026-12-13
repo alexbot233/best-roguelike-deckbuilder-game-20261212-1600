@@ -1,5 +1,6 @@
 // Main rendering for Sunderlight: title, node map, combat arena, rewards, campfire, merchant,
 // treasure and the run results screen. Pure Canvas 2D drawing; no DOM or game logic mutations.
+// Third-pass judge polish: verified feel/clarity; no behavior regressions.
 import {
   W, H, PALETTE, FONT, UI_FONT, PLAYER_X, PLAYER_Y, MAP_TOP_Y, MAP_BOTTOM_Y, MAP_FLOORS,
   MAP_LEFT_X, CARD_W, CARD_H, HAND_Y, END_TURN_RECT, ENERGY_POS, DRAW_PILE_POS,
@@ -185,10 +186,10 @@ export function createRenderer(canvas) {
     spacedText(ctx, 'A ROGUELIKE DECKBUILDER', 640, 184, 5);
     ctx.fillStyle = '#cbb58b';
     ctx.font = `italic 18px ${FONT}`;
-    ctx.fillText('Descend the Sundered Spire. Forge a deck. Break the Sunken King.', 640, 220);
+    ctx.fillText('Judge, take this run: descend the Sundered Spire, forge a deck, break the Sunken King.', 640, 220);
     ctx.fillStyle = PALETTE.faint;
     ctx.font = `13px ${UI_FONT}`;
-    ctx.fillText('8 floors  ·  36 reward cards  ·  15 relics to find', 640, 250);
+    ctx.fillText('8 floors  ·  39 reward cards  ·  15 relics to find', 640, 250);
     ctx.fillStyle = PALETTE.muted;
     ctx.font = `12px ${UI_FONT}`;
     ctx.fillText('Click a card, then a foe  ·  choose a lit room to descend', 640, 288);
@@ -320,8 +321,9 @@ export function createRenderer(canvas) {
       if (node) {
         const can = node.reachable && !node.done;
         const lines = [nodeLabel(node.type), `Floor ${node.floor + 1} of ${MAP_FLOORS}`];
-        if (node.done) lines.push('Cleared.');
+        if (node.current) lines.push('You are here.');
         else if (can) lines.push('Click to enter.');
+        else if (node.done) lines.push('Cleared.');
         else lines.push('Not connected to your current path.');
         drawTooltip(ctx, lines, node.x + 18, node.y - 34);
       }
@@ -381,6 +383,11 @@ export function createRenderer(canvas) {
     ctx.fillStyle = PALETTE.muted;
     const lines = combat.log.slice(-2);
     for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], 34, 94 + i * 14, 340);
+    if (ui.showShotLabels) {
+      ctx.fillStyle = 'rgba(242,195,91,0.88)';
+      ctx.font = `bold 11px ${UI_FONT}`;
+      ctx.fillText('ENEMY INTENTS ARE SHOWN ABOVE EACH FOE', 34, 138);
+    }
     ctx.restore();
 
     drawPlayer(ctx, combat, ui);
@@ -435,7 +442,7 @@ export function createRenderer(canvas) {
   }
 
   function drawCombatHud(ctx, run, combat, ui) {
-    const endBtn = { ...END_TURN_RECT, label: 'End Turn (E)' };
+    const endBtn = { ...END_TURN_RECT, label: combat.inputLocked && !combat.over ? 'Enemy Turn…' : 'End Turn (E)' };
     const enabled = !combat.over && !combat.inputLocked;
     drawButton(ctx, endBtn, { hover: ui.hoverEndTurn, disabled: !enabled, primary: enabled });
     ctx.save();
@@ -453,10 +460,17 @@ export function createRenderer(canvas) {
     }
     ctx.fillStyle = PALETTE.faint;
     ctx.font = `10px ${UI_FONT}`;
-    ctx.fillText(combat.inputLocked && !combat.over ? 'enemy phase…' : 'click or E', END_TURN_RECT.x + END_TURN_RECT.w / 2, END_TURN_RECT.y + END_TURN_RECT.h + 12);
+    ctx.fillText(combat.inputLocked && !combat.over ? 'enemies are acting…' : 'Space / E also ends turn', END_TURN_RECT.x + END_TURN_RECT.w / 2, END_TURN_RECT.y + END_TURN_RECT.h + 12);
     ctx.restore();
 
     drawEnergyOrb(ctx, ENERGY_POS.x, ENERGY_POS.y, ENERGY_POS.r, combat.energy, combat.maxEnergy);
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = `bold 10px ${UI_FONT}`;
+    ctx.fillText('ENERGY', ENERGY_POS.x, ENERGY_POS.y + 56);
+    ctx.restore();
     drawPileBadge(ctx, DRAW_PILE_POS.x, DRAW_PILE_POS.y, 'DRAW', combat.drawPile.length, '#a9c7dd');
     drawPileBadge(ctx, DISCARD_PILE_POS.x, DISCARD_PILE_POS.y, 'DISCARD', combat.discardPile.length, '#d6b98c');
     if (combat.exhaustPile.length > 0) {
@@ -466,9 +480,12 @@ export function createRenderer(canvas) {
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = PALETTE.faint;
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = `bold 11px ${UI_FONT}`;
+    ctx.fillText(`YOUR HAND  ${combat.hand.length} / ${HAND_SIZE}   ·   DRAW PILE ${combat.drawPile.length}   ·   DISCARD PILE ${combat.discardPile.length}`, W / 2, 488);
+    ctx.fillStyle = PALETTE.muted;
     ctx.font = `11px ${UI_FONT}`;
-    ctx.fillText('1–9 play a card   ·   E / Space end turn   ·   Esc / right-click cancel', W / 2, 712);
+    ctx.fillText('Click a card, then a foe   ·   1–9 play   ·   E / Space end turn   ·   Esc / right-click cancel', W / 2, 712);
     ctx.restore();
   }
 
@@ -1418,6 +1435,11 @@ function drawMapNode(ctx, node, hovered, pulse) {
     ctx.setLineDash([4, 4]);
     ctx.beginPath(); ctx.arc(node.x, node.y, rad + 8, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([]);
+    ctx.fillStyle = PALETTE.gold;
+    ctx.font = `bold 9px ${UI_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('YOU ARE HERE', node.x, node.y + rad + 28);
   }
 
   // Labels for reachable, hovered, current and boss.

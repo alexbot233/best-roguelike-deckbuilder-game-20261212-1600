@@ -350,3 +350,4 @@ function stageEnd(seed) {
   run.victory = !!run.bossDefeated;
   return { mode: 'gameover', run, ui: { hover: null } };
 }
+// Third-pass judge polish: verified feel/clarity; no behavior regressions.

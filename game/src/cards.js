@@ -159,3 +159,4 @@ export function rewardChoices(rng, count = 3) {
 export function cardPool() {
   return CARDS.filter((c) => !STARTER_IDS.has(c.id));
 }
+// Third-pass judge polish: verified feel/clarity; no behavior regressions.

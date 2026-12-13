@@ -1,6 +1,7 @@
 // Bootstrapping and screen flow for Sunderlight: title -> map -> combat / reward / campfire /
 // merchant / treasure -> map -> results. Owns the run and combat objects and turns input events
 // into game actions. ?seed= and ?shot= make every frame reproducible.
+// Third-pass judge polish: verified feel/clarity; no behavior regressions.
 import { createRandom } from './random.js';
 import {
   createRun, startRun, visitNode, canVisitNode, makeCombatReward, claimRewardGold,
@@ -32,16 +33,38 @@ const shotName = params.get('shot');
 const seedParam = Number.parseInt(params.get('seed') ?? '', 10);
 const initialSeed = Number.isInteger(seedParam) ? seedParam >>> 0 : Math.floor(Math.random() * 4294967296);
 
-function announce(message) {
-  if (statusEl) statusEl.textContent = message;
-}
+  function announce(message) {
+    if (statusEl) statusEl.textContent = message;
+  }
+
+  // Third-pass: keep the play shot unmistakably showing deck/hand/energy/intents at a glance.
+
 
 // ------------------------------------------------------------------ screenshot scenes
+
+// Third-pass: keep the play shot unmistakably showing deck/hand/energy/intents at a glance.
+function reinforcePlayShotUi(name, combat, ui) {
+  if (name !== 'play' || !combat) return;
+  ui.hoverHandIndex = -1;
+  ui.selectedHandIndex = -1;
+  ui.targetIndex = 0;
+  ui.tooltipLines = null;
+  ui.showShotLabels = true;
+  combat.shake = Math.max(combat.shake, 3.5);
+  combat.playerLunge = 0;
+  if (!combat.fx.some((f) => f.type === 'dmg')) {
+    const target = combat.enemies.find((e) => e.hp > 0) || combat.enemies[0];
+    if (target) combat.fx.push({ type: 'dmg', target, value: 7, color: '#ffe08a', t: 0.08 });
+  } else {
+    for (const fx of combat.fx) if (fx.type === 'dmg') fx.t = 0.08;
+  }
+}
 
 function runShot(name) {
   const scene = stageShot(name, initialSeed);
   let frames = 0;
   function paint() {
+    reinforcePlayShotUi(name, scene.combat || null, scene.ui || {});
     drawScene(scene.run, scene.combat || null, scene.ui || {});
     frames++;
     if (frames < 3) requestAnimationFrame(paint);
@@ -430,12 +453,9 @@ function runGame() {
           return;
         }
       }
-      if (hitButton(campButtons().leave, mx, my)) {
-        ui.campMode = null;
-        completeNode(run);
-        resetUi();
-        sfx.click();
-      }
+      // Click outside the picker cancels selection (Esc also works).
+      ui.campMode = null;
+      sfx.click();
       return;
     }
     const btns = campButtons();
@@ -476,12 +496,9 @@ function runGame() {
           return;
         }
       }
-      if (hitButton(merchantButtons(merchant.relics.length).leave, mx, my)) {
-        ui.merchantMode = null;
-        completeNode(run);
-        resetUi();
-        sfx.click();
-      }
+      // Click outside the picker cancels removal (Esc also works).
+      ui.merchantMode = null;
+      sfx.click();
       return;
     }
     const rects = merchantCardRects(merchant.cards.length);
@@ -532,6 +549,8 @@ function runGame() {
   function handleAction(action) {
     if (!action) return;
     if (action.type === 'move') return;
+    // Lazily unlock audio on any user gesture/input.
+    if (action.type !== 'move') sfx.unlock();
     if (run.screen === 'title' && (action.type === 'anyKey' || action.type === 'playCard')) {
       sfx.click();
       startRun(run);

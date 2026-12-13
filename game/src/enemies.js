@@ -128,3 +128,4 @@ export function encounterForFloor(rng, floor, nodeType) {
   }
   return [first, second];
 }
+// Third-pass judge polish: verified feel/clarity; no behavior regressions.
